@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual Molecular Biology Bench</title>
+<meta name="description" content="Paste DNA. Design PCR primers, cut with restriction enzymes on a virtual gel, and classify mutations. Runs fully in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2F5F6;--ink:#14232C;--mute:#5A6B75;--card:#FFFFFF;--line:#D5DEE2;--acc:#0B7A63;--ok:#0B7A63;--bad:#C0392B;--gel:#0D1B22;--band:#FF9F43}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",Arial,sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 16px 56px}
+h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;margin:8px 0 6px;font-weight:800}
+.sub{color:var(--mute);margin:0 0 20px;max-width:60ch}
+.mono,textarea,td.m{font-family:"JetBrains Mono",Consolas,monospace}
+textarea{width:100%;min-height:110px;padding:12px;border:1px solid var(--line);border-radius:8px;font-size:13px;resize:vertical;background:var(--card);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button,select,input{font:inherit}
+button{padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #7FD1BC;outline-offset:2px}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-top:18px;overflow-x:auto}
+.tabs button{border:0;border-radius:8px 8px 0 0;background:none;color:var(--mute);white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 2px 0 var(--acc)}
+section.panel{background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;padding:16px}
+.msg{padding:10px 12px;border-radius:8px;background:#FBEAE8;color:#7A1E14;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-weight:600}
+td.ok{color:var(--ok);font-weight:600}td.bad{color:var(--bad);font-weight:600}
+.wrap{overflow-x:auto}
+.gel{background:var(--gel);border-radius:10px;padding:10px;max-width:420px}
+canvas{display:block;width:100%;height:auto}
+.note{color:var(--mute);font-size:14px}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:600;font-size:14px}
+.silent{background:#DDF1EA;color:#07553F}.missense{background:#FFF0D6;color:#7A4A00}.nonsense,.stop-loss{background:#FBEAE8;color:#7A1E14}
+.prot{word-break:break-all;font-size:13px}
+details{margin-top:24px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+summary{cursor:pointer;font-weight:600}
+li.pass::marker{color:var(--ok)}li.fail::marker{color:var(--bad)}
+label{font-size:14px;color:var(--mute)}
+input[type=number],select{padding:8px;border:1px solid var(--line);border-radius:8px;width:100px;background:var(--card);color:var(--ink)}
+.enz label{display:inline-flex;gap:4px;align-items:center;margin-right:10px;color:var(--ink)}
+footer{margin-top:28px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Virtual Molecular Biology Bench</h1>
+<p class="sub">Paste any DNA sequence. Design PCR primers, cut it with restriction enzymes on a virtual gel, and see what a mutation does to the protein. Everything runs in your browser. Nothing is uploaded.</p>
+
+<label for="dna">DNA sequence (plain text or FASTA)</label>
+<textarea id="dna" spellcheck="false" placeholder="Paste DNA here, for example ATGGCC..."></textarea>
+<div class="row">
+  <button class="p" id="ex">Load example (1000 bp)</button>
+  <button id="clr">Clear</button>
+  <span class="note" id="info" role="status"></span>
+</div>
+
+<div class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-t="pri">Primers</button>
+  <button role="tab" aria-selected="false" data-t="dig">Digest and gel</button>
+  <button role="tab" aria-selected="false" data-t="mut">Mutation</button>
+</div>
+
+<section class="panel" id="pri">
+  <div class="row"><label>Region start <input type="number" id="ps" value="1" min="1"></label><label>Region end <input type="number" id="pe" min="1"></label><button class="p" id="rp">Design primers</button></div>
+  <div id="pout"></div>
+  <p class="note">Rules: Tm 55 to 65 C, GC 40 to 60%, hairpin stem up to 4, self-dimer run up to 4. Tm uses the basic GC formula with no salt correction. Primers are picked within 30 bases of each region edge.</p>
+</section>
+
+<section class="panel" id="dig" hidden>
+  <div class="enz" id="enz"></div>
+  <div class="row"><button class="p" id="rd">Cut and run gel</button></div>
+  <div id="dout"></div>
+</section>
+
+<section class="panel" id="mut" hidden>
+  <p class="note" id="cdsinfo"></p>
+  <div class="row"><label>Position in gene <input type="number" id="mp" value="1" min="1"></label>
+    <label>New base <select id="mb"><option>A</option><option>C</option><option>G</option><option>T</option></select></label>
+    <button class="p" id="rm">Check mutation</button><button id="rs">Classify all changes</button></div>
+  <div id="mout"></div>
+</section>
+
+<details><summary id="stsum">Self-test</summary><ol id="st"></ol></details>
+<footer>Screening tool for learning and planning only. Confirm primers and cuts in the lab. No data is stored. Example DNA is synthetic.</footer>
+</main>
+<script src="bench.js"></script>
+<script>
+const $=id=>document.getElementById(id), B=window.Bench;
+const seq=()=>B.clean($('dna').value);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function upd(){const s=seq();$('info').textContent=s.length?s.length+' bases, '+B.gc(s).toFixed(1)+'% GC':'';if(s.length&&(!$('pe').value||+$('pe').value>s.length))$('pe').value=s.length;const c=B.findCds(s);$('cdsinfo').textContent=c?`Gene read from the first ATG (base ${c.start+1}): ${c.seq.length} bases, ${c.seq.length/3} codons${c.stop?'':'. No stop codon found'}.`:(s.length?'No ATG found in this sequence.':'')}
+$('dna').addEventListener('input',()=>{upd()});
+$('ex').onclick=()=>{$('dna').value=B.EXAMPLE;$('pe').value=B.EXAMPLE.length;upd();run('pri')};
+$('clr').onclick=()=>{$('dna').value='';$('pe').value='';['pout','dout','mout'].forEach(i=>$(i).innerHTML='');upd()};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['pri','dig','mut'].forEach(i=>$(i).hidden=i!==b.dataset.t)});
+function need(out,min){const s=seq();if(s.length<min){$(out).innerHTML=`<div class="msg">${s.length?'This DNA is too short ('+s.length+' bases). Paste at least '+min+' bases of A, C, G, T.':'Paste a DNA sequence first, or press Load example.'}</div>`;return null}return s}
+function run(w){({pri:rp,dig:rd,mut:rm})[w]()}
+const cell=(v,ok)=>`<td class="${ok?'ok':'bad'}">${v} ${ok?'pass':'fail'}</td>`;
+function prow(n,p){return `<tr><td>${n}</td><td class="m">${p.seq}</td><td>${p.len}</td>${cell(p.tm.toFixed(1)+' C',p.checks.tm)}${cell(p.gc.toFixed(0)+'%',p.checks.gc)}${cell(p.hairpin,p.checks.hairpin)}${cell(p.dimer,p.checks.dimer)}</tr>`}
+function rp(){const s=need('pout',60);if(!s)return;const r=B.pickPrimers(s,+$('ps').value||1,+$('pe').value||s.length);
+ if(r.error){$('pout').innerHTML=`<div class="msg">${r.error}</div>`;return}
+ $('pout').innerHTML=`<div class="wrap"><table><tr><th>Primer</th><th>Sequence 5' to 3'</th><th>Length</th><th>Tm</th><th>GC</th><th>Hairpin stem</th><th>Self-dimer run</th></tr>${prow('Forward',r.fwd)}${prow('Reverse',r.rev)}</table></div>
+ <p>Product size: <b>${r.product} bp</b>. Tm difference: <b>${r.deltaTm.toFixed(1)} C</b> (aim for 5 C or less). Forward and reverse primer dimer run: <b>${r.cross}</b> (aim for 4 or less).</p>`}
+$('rp').onclick=rp;
+$('enz').innerHTML=Object.keys(B.ENZ).map(n=>`<label><input type="checkbox" value="${n}" checked>${n}</label>`).join('');
+function ladderY(n,h,top){const lo=Math.log(50),hi=Math.log(10000);return top+(hi-Math.log(Math.max(50,n)))/(hi-lo)*h}
+function rd(){const s=need('dout',50);if(!s)return;const names=[...document.querySelectorAll('#enz input:checked')].map(i=>i.value);
+ if(!names.length){$('dout').innerHTML='<div class="msg">Select at least one enzyme.</div>';return}
+ const d=B.digest(s,names),rows=names.map(n=>{const c=B.sites(s,n);return `<tr><td>${n}</td><td class="m">${B.ENZ[n][0]}</td><td>${c.length}</td><td class="m">${c.map(x=>x).join(', ')||'none'}</td></tr>`}).join('');
+ $('dout').innerHTML=`<div class="gel"><canvas id="gc" width="420" height="380" role="img" aria-label="Virtual agarose gel"></canvas></div>
+ <p><b>${d.fragments.length} fragment${d.fragments.length>1?'s':''}:</b> <span class="mono">${d.fragments.join(', ')} bp</span>${d.cuts.length?'':' (no cut sites, DNA stays whole)'}</p>
+ <div class="wrap"><table><tr><th>Enzyme</th><th>Site</th><th>Cuts</th><th>Cut after base</th></tr>${rows}</table></div>
+ <p class="note">Bands that differ by a few bases run together, as they would in a lab.</p>`;
+ gel($('gc'),s.length,d.fragments)}
+$('rd').onclick=rd;
+function gel(cv,len,frags){const x=cv.getContext('2d'),W=cv.width,H=cv.height,top=44,h=H-top-28,lanes=[['Ladder',[100,200,300,500,750,1000,1500,2000,3000,5000]],['Uncut',[len]],['Digest',frags]],lw=W/lanes.length,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const t0=performance.now();(function f(now){const t=still?1:Math.min(1,(now-t0)/1400),e=1-Math.pow(1-t,3);x.clearRect(0,0,W,H);
+  lanes.forEach(([nm,bs],i)=>{const cx=i*lw+lw/2;x.fillStyle='#9FB4BF';x.font='13px "JetBrains Mono",monospace';x.textAlign='center';x.fillText(nm,cx,20);
+   x.fillStyle='#1B3340';x.fillRect(cx-lw/2+14,top-8,lw-28,10);
+   bs.forEach(b=>{const y=top+(ladderY(b,h,0))*e,w=lw-44;x.fillStyle=nm==='Ladder'?'#E8F1F5':'#FF9F43';x.globalAlpha=nm==='Ladder'?.8:1;x.fillRect(cx-w/2,y,w,4);x.globalAlpha=1;
+    if(nm==='Ladder'&&e>.98){x.fillStyle='#9FB4BF';x.font='11px "JetBrains Mono",monospace';x.textAlign='left';x.fillText(b,cx-w/2+0,y-3)}});
+   if(nm!=='Ladder'&&e>.98){x.textAlign='center';x.fillStyle='#FF9F43';x.font='11px "JetBrains Mono",monospace';const L=[];bs.forEach(b=>{const y=ladderY(b,h,top)+17,p=L[L.length-1];if(p&&Math.abs(y-p[0])<12)p[1]+='/'+b;else L.push([y,String(b)])});L.forEach(([y,t])=>x.fillText(t,cx,y))}});
+  if(t<1)requestAnimationFrame(f)})(t0)}
+function rm(){const s=need('mout',30);if(!s)return;const c=B.findCds(s);if(!c){$('mout').innerHTML='<div class="msg">No ATG start codon found, so there is no gene to read.</div>';return}
+ const p=+$('mp').value,r=B.classify(c.seq,p,$('mb').value);
+ if(p<1||p>c.seq.length){$('mout').innerHTML=`<div class="msg">Position must be between 1 and ${c.seq.length}.</div>`;return}
+ if(!r){$('mout').innerHTML='<div class="msg">That base is already there. Choose a different new base.</div>';return}
+ $('mout').innerHTML=`<p><span class="chip ${r.type}">${r.type}</span> Codon ${r.codon}: <span class="mono">${r.old}</span> to <span class="mono">${r.nw}</span>, amino acid <b>${r.from==='*'?'stop':r.from}</b> to <b>${r.to==='*'?'stop':r.to}</b>.</p><p class="note">Protein (${B.protein(c.seq).replace('*','').length} aa):</p><p class="mono prot">${esc(B.protein(c.seq))}</p>`}
+$('rm').onclick=rm;
+$('rs').onclick=()=>{const s=need('mout',30);if(!s)return;const c=B.findCds(s);if(!c){$('mout').innerHTML='<div class="msg">No ATG start codon found.</div>';return}const n=B.scanAll(c.seq);
+ $('mout').innerHTML=`<p><b>${n.total}</b> single-base changes in this gene: <span class="chip silent">${n.silent} silent</span> <span class="chip missense">${n.missense} missense</span> <span class="chip nonsense">${n.nonsense} nonsense</span> <span class="chip stop-loss">${n['stop-loss']} stop-loss</span></p>`};
+const st=B.selfTest(),ok=st.filter(t=>t.pass).length;
+$('stsum').textContent=`Self-test: ${ok}/${st.length} passed`;$('st').innerHTML=st.map(t=>`<li class="${t.pass?'pass':'fail'}">${t.name}: ${t.pass?'pass':'FAIL'}</li>`).join('');
+</script>
+</body>
+</html>
