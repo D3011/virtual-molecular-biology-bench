@@ -43,6 +43,12 @@ li.pass::marker{color:var(--ok)}li.fail::marker{color:var(--bad)}
 label{font-size:14px;color:var(--mute)}
 input[type=number],select{padding:8px;border:1px solid var(--line);border-radius:8px;width:100px;background:var(--card);color:var(--ink)}
 .enz label{display:inline-flex;gap:4px;align-items:center;margin-right:10px;color:var(--ink)}
+details.help{background:#EAF5F1;border:1px solid #BFE0D5;margin:14px 0}
+.help{background:#EAF5F1;border:1px solid #BFE0D5;border-radius:8px;padding:10px 14px;margin:14px 0;font-size:15px}
+.help p{margin:6px 0}.help ul,.help ol{margin:6px 0;padding-left:20px}
+.tip{color:var(--mute);font-size:14px;margin:0 0 10px}
+dt{font-weight:600;margin-top:8px}dd{margin:0;color:var(--mute)}
+#samp{width:auto;max-width:100%}
 footer{margin-top:28px;color:var(--mute);font-size:13px}
 </style>
 </head>
@@ -54,11 +60,20 @@ footer{margin-top:28px;color:var(--mute);font-size:13px}
 <label for="dna">DNA sequence (plain text or FASTA)</label>
 <textarea id="dna" spellcheck="false" placeholder="Paste DNA here, for example ATGGCC..."></textarea>
 <div class="row">
-  <button class="p" id="ex">Load example (1000 bp)</button>
+  <label for="samp">Sample</label> <select id="samp"><option value="">Choose a sample...</option></select>
+  <button class="p" id="imp">Import file</button><input type="file" id="file" accept=".fasta,.fa,.fna,.txt,.seq" hidden>
   <button id="clr">Clear</button>
   <span class="note" id="info" role="status"></span>
 </div>
 
+<details class="help" open><summary>New here? Start in 3 steps</summary><ol><li>Choose a <b>Sample</b> from the menu, press <b>Import file</b>, or paste your own DNA.</li><li>Pick a tab (<b>Primers</b>, <b>Digest and gel</b> or <b>Mutation</b>) and press its main button.</li><li>Read the green box under each result. It explains what the numbers mean and what to do next.</li></ol></details>
+<details class="help"><summary>Where to get sample DNA</summary>
+<ul>
+<li><b>Built-in samples:</b> open the <b>Sample</b> menu. The 1000 bp example is synthetic, so it is safe to use anywhere.</li>
+<li><b>Real public sequences:</b> go to <a href="https://www.ncbi.nlm.nih.gov/nucleotide/" target="_blank" rel="noopener">NCBI Nucleotide</a>, search a gene name and open an entry. Choose <b>Send to</b>, then <b>File</b>, format <b>FASTA</b>, and <b>Create File</b>. Then press <b>Import file</b> here. You can also open the entry's <b>FASTA</b> view and paste the text into the box.</li>
+<li><b>Rules:</b> linear DNA only (no circular plasmids), up to 50,000 bases, one record per file (only the first is used), and no human or patient data. The file is read in your browser and never uploaded.</li>
+<li><b>Competition record:</b> if you use a real sequence, note its accession number in the README under Data.</li>
+</ul></details>
 <div class="tabs" role="tablist">
   <button role="tab" aria-selected="true" data-t="pri">Primers</button>
   <button role="tab" aria-selected="false" data-t="dig">Digest and gel</button>
@@ -66,18 +81,21 @@ footer{margin-top:28px;color:var(--mute);font-size:13px}
 </div>
 
 <section class="panel" id="pri">
+  <p class="tip">Primers are short DNA pieces that tell PCR where to start and stop copying. This tab picks a forward and a reverse primer and checks them against standard rules.</p>
   <div class="row"><label>Region start <input type="number" id="ps" value="1" min="1"></label><label>Region end <input type="number" id="pe" min="1"></label><button class="p" id="rp">Design primers</button></div>
   <div id="pout"></div>
   <p class="note">Rules: Tm 55 to 65 C, GC 40 to 60%, hairpin stem up to 4, self-dimer run up to 4. Tm uses the basic GC formula with no salt correction. Primers are picked within 30 bases of each region edge.</p>
 </section>
 
 <section class="panel" id="dig" hidden>
+  <p class="tip">Restriction enzymes cut DNA at exact short sequences. Tick the enzymes, cut, and see the fragments on a gel. Short pieces travel further.</p>
   <div class="enz" id="enz"></div>
   <div class="row"><button class="p" id="rd">Cut and run gel</button></div>
   <div id="dout"></div>
 </section>
 
 <section class="panel" id="mut" hidden>
+  <p class="tip">A mutation changes one DNA base. This tab shows if the protein stays the same, changes, or is cut short.</p>
   <p class="note" id="cdsinfo"></p>
   <div class="row"><label>Position in gene <input type="number" id="mp" value="1" min="1"></label>
     <label>New base <select id="mb"><option>A</option><option>C</option><option>G</option><option>T</option></select></label>
@@ -85,6 +103,17 @@ footer{margin-top:28px;color:var(--mute);font-size:13px}
   <div id="mout"></div>
 </section>
 
+<details><summary>Glossary</summary><dl>
+<dt>Primer</dt><dd>A short DNA piece (18 to 26 bases) that tells PCR where to start copying.</dd>
+<dt>Tm</dt><dd>Melting temperature: where about half the primer stays stuck to the DNA.</dd>
+<dt>GC%</dt><dd>Share of G and C bases. G and C bind more strongly than A and T.</dd>
+<dt>Hairpin</dt><dd>A primer folding back and pairing with itself, so it cannot bind the DNA.</dd>
+<dt>Primer-dimer</dt><dd>Two primers sticking to each other instead of the DNA.</dd>
+<dt>Restriction enzyme and site</dt><dd>A protein that cuts DNA at one exact short sequence, its site.</dd>
+<dt>Ladder</dt><dd>A lane of known sizes used to read the size of the other bands.</dd>
+<dt>Codon</dt><dd>Three DNA bases that code for one amino acid (or a stop signal).</dd>
+<dt>Silent, missense, nonsense</dt><dd>Same amino acid, a different amino acid, or an early stop.</dd>
+</dl></details>
 <details><summary id="stsum">Self-test</summary><ol id="st"></ol></details>
 <footer>Screening tool for learning and planning only. Confirm primers and cuts in the lab. No data is stored. Example DNA is synthetic.</footer>
 </main>
@@ -95,17 +124,40 @@ const seq=()=>B.clean($('dna').value);
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function upd(){const s=seq();$('info').textContent=s.length?s.length+' bases, '+B.gc(s).toFixed(1)+'% GC':'';if(s.length&&(!$('pe').value||+$('pe').value>s.length))$('pe').value=s.length;const c=B.findCds(s);$('cdsinfo').textContent=c?`Gene read from the first ATG (base ${c.start+1}): ${c.seq.length} bases, ${c.seq.length/3} codons${c.stop?'':'. No stop codon found'}.`:(s.length?'No ATG found in this sequence.':'')}
 $('dna').addEventListener('input',()=>{upd()});
-$('ex').onclick=()=>{$('dna').value=B.EXAMPLE;$('pe').value=B.EXAMPLE.length;upd();run('pri')};
-$('clr').onclick=()=>{$('dna').value='';$('pe').value='';['pout','dout','mout'].forEach(i=>$(i).innerHTML='');upd()};
+const SAMPLES={ex:['Built-in example (1000 bp, synthetic)',()=>B.EXAMPLE],fasta:['Same example in FASTA format',()=>'>demo_sequence synthetic\n'+B.EXAMPLE.match(/.{1,60}/g).join('\n')],short:['Too short (bad input test)',()=>'ATGC'],noatg:['No ATG (bad input test)',()=>'CCGGCCGG'.repeat(15)]};
+Object.entries(SAMPLES).forEach(([k,v])=>$('samp').add(new Option(v[0],k)));
+function setDna(t){$('dna').value=t;$('pe').value=seq().length||'';$('ps').value=1;['pout','dout','mout'].forEach(i=>$(i).innerHTML='');upd();run('pri')}
+$('samp').onchange=()=>{const k=$('samp').value;if(k)setDna(SAMPLES[k][1]())};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>2e6){$('info').textContent='File is too large. Use a file under 2 MB.';return}
+ const r=new FileReader();r.onload=()=>{let t=String(r.result),note='';const recs=t.split(/^>/m).filter(x=>x.trim());if(recs.length>1){t='>'+recs[0];note=' The file had '+recs.length+' records. Only the first was used.'}
+  $('samp').value='';setDna(t);$('info').textContent+=' Loaded '+f.name+'.'+note};r.onerror=()=>{$('info').textContent='Could not read that file.'};r.readAsText(f)};
+$('clr').onclick=()=>{$('samp').value='';$('dna').value='';$('pe').value='';['pout','dout','mout'].forEach(i=>$(i).innerHTML='');upd()};
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['pri','dig','mut'].forEach(i=>$(i).hidden=i!==b.dataset.t)});
-function need(out,min){const s=seq();if(s.length<min){$(out).innerHTML=`<div class="msg">${s.length?'This DNA is too short ('+s.length+' bases). Paste at least '+min+' bases of A, C, G, T.':'Paste a DNA sequence first, or press Load example.'}</div>`;return null}return s}
+function need(out,min){const s=seq();if(s.length>50000){$(out).innerHTML='<div class="msg">This DNA is too long ('+s.length+' bases). Use up to 50,000 bases.</div>';return null}if(s.length<min){$(out).innerHTML=`<div class="msg">${s.length?'This DNA is too short ('+s.length+' bases). Paste at least '+min+' bases of A, C, G, T.':'Paste a DNA sequence first, or press Load example.'}</div>`;return null}return s}
 function run(w){({pri:rp,dig:rd,mut:rm})[w]()}
+const box=x=>`<div class="help"><b>What this means</b>${x}</div>`;
+const MEX={silent:'The DNA changed but the amino acid stays the same, so the protein is unchanged. This is usually harmless.',missense:'One amino acid is swapped for another. The protein may work differently, depending on where the change is.',nonsense:'A stop signal appears too early, so the protein is cut short. This usually stops it working.','stop-loss':'The real stop signal is lost, so the protein would keep going and end up longer than normal.'};
+function pexp(r){const a=[];[['Forward',r.fwd],['Reverse',r.rev]].forEach(([n,p])=>{
+ if(!p.checks.tm)a.push(`${n} primer Tm is ${p.tm.toFixed(1)} C. ${p.tm<55?'Too low, so it may bind weakly.':'Too high, so it may bind the wrong places.'}`);
+ if(!p.checks.gc)a.push(`${n} primer GC is ${p.gc.toFixed(0)}%. ${p.gc<40?'Low GC means weak binding.':'High GC means it may stick too hard.'} Aim for 40 to 60%.`);
+ if(!p.checks.hairpin)a.push(`${n} primer can fold back on itself (stem of ${p.hairpin}), so it may not bind the DNA.`);
+ if(!p.checks.dimer)a.push(`${n} primer can stick to a copy of itself (run of ${p.dimer}), which wastes primer.`)});
+ if(r.deltaTm>5)a.push(`The two primers differ by ${r.deltaTm.toFixed(1)} C. Aim for 5 C or less so both bind at the same temperature.`);
+ if(r.cross>4)a.push(`The forward and reverse primers can stick to each other (run of ${r.cross}).`);
+ const good=!a.length;
+ return box(`<p>${good?`Both primers pass every rule. They would copy a <b>${r.product} bp</b> piece of DNA. Next step: confirm them in the lab.`:'Some rules failed:'}</p>${good?'':`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul><p>Try a different region start or end, then press Design primers again.</p>`}<p>Tm is the temperature where about half the primer is stuck to the DNA. Hairpin and dimer numbers count how long a stretch can pair with itself.</p>`)}
+function dexp(s,names,d){const f=d.fragments,so=[...f].sort((a,b)=>b-a),close=[];for(let i=0;i<so.length-1;i++)if((so[i]-so[i+1])/so[i]<.05)close.push(so[i]+' and '+so[i+1]);
+ let x=d.cuts.length?`<p>${d.cuts.length} cut site${d.cuts.length>1?'s':''} give${d.cuts.length>1?'':'s'} ${f.length} fragments. Big pieces stay near the top of the gel and small pieces travel further. Compare with the ladder to read each size.</p>`:'<p>None of the selected enzymes cut this DNA, so it stays as one band. Try other enzymes.</p>';
+ if(close.length)x+=`<p>${close.join('; ')} bp are so close in size that on a real gel they would look like one band.</p>`;
+ const no=names.filter(n=>!B.sites(s,n).length);if(d.cuts.length&&no.length)x+=`<p>${no.join(', ')} do not cut here. That is also a result: it tells you which enzymes to avoid.</p>`;
+ return box(x)}
 const cell=(v,ok)=>`<td class="${ok?'ok':'bad'}">${v} ${ok?'pass':'fail'}</td>`;
 function prow(n,p){return `<tr><td>${n}</td><td class="m">${p.seq}</td><td>${p.len}</td>${cell(p.tm.toFixed(1)+' C',p.checks.tm)}${cell(p.gc.toFixed(0)+'%',p.checks.gc)}${cell(p.hairpin,p.checks.hairpin)}${cell(p.dimer,p.checks.dimer)}</tr>`}
 function rp(){const s=need('pout',60);if(!s)return;const r=B.pickPrimers(s,+$('ps').value||1,+$('pe').value||s.length);
  if(r.error){$('pout').innerHTML=`<div class="msg">${r.error}</div>`;return}
  $('pout').innerHTML=`<div class="wrap"><table><tr><th>Primer</th><th>Sequence 5' to 3'</th><th>Length</th><th>Tm</th><th>GC</th><th>Hairpin stem</th><th>Self-dimer run</th></tr>${prow('Forward',r.fwd)}${prow('Reverse',r.rev)}</table></div>
- <p>Product size: <b>${r.product} bp</b>. Tm difference: <b>${r.deltaTm.toFixed(1)} C</b> (aim for 5 C or less). Forward and reverse primer dimer run: <b>${r.cross}</b> (aim for 4 or less).</p>`}
+ <p>Product size: <b>${r.product} bp</b>. Tm difference: <b>${r.deltaTm.toFixed(1)} C</b> (aim for 5 C or less). Forward and reverse primer dimer run: <b>${r.cross}</b> (aim for 4 or less).</p>`+pexp(r)}
 $('rp').onclick=rp;
 $('enz').innerHTML=Object.keys(B.ENZ).map(n=>`<label><input type="checkbox" value="${n}" checked>${n}</label>`).join('');
 function ladderY(n,h,top){const lo=Math.log(50),hi=Math.log(10000);return top+(hi-Math.log(Math.max(50,n)))/(hi-lo)*h}
@@ -115,7 +167,7 @@ function rd(){const s=need('dout',50);if(!s)return;const names=[...document.quer
  $('dout').innerHTML=`<div class="gel"><canvas id="gc" width="420" height="380" role="img" aria-label="Virtual agarose gel"></canvas></div>
  <p><b>${d.fragments.length} fragment${d.fragments.length>1?'s':''}:</b> <span class="mono">${d.fragments.join(', ')} bp</span>${d.cuts.length?'':' (no cut sites, DNA stays whole)'}</p>
  <div class="wrap"><table><tr><th>Enzyme</th><th>Site</th><th>Cuts</th><th>Cut after base</th></tr>${rows}</table></div>
- <p class="note">Bands that differ by a few bases run together, as they would in a lab.</p>`;
+ <p class="note">Bands that differ by a few bases run together, as they would in a lab.</p>`+dexp(s,names,d);
  gel($('gc'),s.length,d.fragments)}
 $('rd').onclick=rd;
 function gel(cv,len,frags){const x=cv.getContext('2d'),W=cv.width,H=cv.height,top=44,h=H-top-28,lanes=[['Ladder',[100,200,300,500,750,1000,1500,2000,3000,5000]],['Uncut',[len]],['Digest',frags]],lw=W/lanes.length,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -130,10 +182,10 @@ function rm(){const s=need('mout',30);if(!s)return;const c=B.findCds(s);if(!c){$
  const p=+$('mp').value,r=B.classify(c.seq,p,$('mb').value);
  if(p<1||p>c.seq.length){$('mout').innerHTML=`<div class="msg">Position must be between 1 and ${c.seq.length}.</div>`;return}
  if(!r){$('mout').innerHTML='<div class="msg">That base is already there. Choose a different new base.</div>';return}
- $('mout').innerHTML=`<p><span class="chip ${r.type}">${r.type}</span> Codon ${r.codon}: <span class="mono">${r.old}</span> to <span class="mono">${r.nw}</span>, amino acid <b>${r.from==='*'?'stop':r.from}</b> to <b>${r.to==='*'?'stop':r.to}</b>.</p><p class="note">Protein (${B.protein(c.seq).replace('*','').length} aa):</p><p class="mono prot">${esc(B.protein(c.seq))}</p>`}
+ $('mout').innerHTML=`<p><span class="chip ${r.type}">${r.type}</span> Codon ${r.codon}: <span class="mono">${r.old}</span> to <span class="mono">${r.nw}</span>, amino acid <b>${r.from==='*'?'stop':r.from}</b> to <b>${r.to==='*'?'stop':r.to}</b>.</p><p class="note">Protein (${B.protein(c.seq).replace('*','').length} aa):</p><p class="mono prot">${esc(B.protein(c.seq))}</p>`+box(`<p>${MEX[r.type]}</p>`)}
 $('rm').onclick=rm;
 $('rs').onclick=()=>{const s=need('mout',30);if(!s)return;const c=B.findCds(s);if(!c){$('mout').innerHTML='<div class="msg">No ATG start codon found.</div>';return}const n=B.scanAll(c.seq);
- $('mout').innerHTML=`<p><b>${n.total}</b> single-base changes in this gene: <span class="chip silent">${n.silent} silent</span> <span class="chip missense">${n.missense} missense</span> <span class="chip nonsense">${n.nonsense} nonsense</span> <span class="chip stop-loss">${n['stop-loss']} stop-loss</span></p>`};
+ $('mout').innerHTML=`<p><b>${n.total}</b> single-base changes in this gene: <span class="chip silent">${n.silent} silent</span> <span class="chip missense">${n.missense} missense</span> <span class="chip nonsense">${n.nonsense} nonsense</span> <span class="chip stop-loss">${n['stop-loss']} stop-loss</span></p>`+box(`<p>${Math.round(100*n.missense/n.total)}% of changes swap an amino acid (missense). ${n.silent} are silent because several codons code for the same amino acid. The ${n.nonsense} nonsense changes are the most damaging, because they cut the protein short.</p>`)};
 const st=B.selfTest(),ok=st.filter(t=>t.pass).length;
 $('stsum').textContent=`Self-test: ${ok}/${st.length} passed`;$('st').innerHTML=st.map(t=>`<li class="${t.pass?'pass':'fail'}">${t.name}: ${t.pass?'pass':'FAIL'}</li>`).join('');
 </script>
